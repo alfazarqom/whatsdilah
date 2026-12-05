@@ -245,9 +245,28 @@ Deno.serve(async (req) => {
   const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') || '';
   const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:notifications@afdila.app';
 
+  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
+    return jsonResponse({ error: 'Push sender secrets are not configured' }, 500);
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
   const providedSecret = req.headers.get('x-afdila-internal-secret') || '';
-  const authBearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const authBearer = (req.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+  let vaultAuthorized = false;
+
+  if (providedSecret) {
+    const { data: validSecret, error: validationError } = await admin.rpc(
+      'afdila_validate_push_dispatch_secret',
+      { p_secret: providedSecret }
+    );
+    vaultAuthorized = !validationError && validSecret === true;
+  }
+
   const authorized =
+    vaultAuthorized ||
     (internalSecret && providedSecret === internalSecret) ||
     (serviceRoleKey && authBearer === serviceRoleKey);
 
@@ -255,14 +274,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
 
-  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
-    return jsonResponse({ error: 'Push sender secrets are not configured' }, 500);
-  }
-
   const signingKey = await importVapidKeys(vapidPublicKey, vapidPrivateKey);
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
