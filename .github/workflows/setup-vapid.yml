@@ -88,7 +88,7 @@ jobs:
             `VAPID_PRIVATE_KEY=${keys.privateKey}`,
             `VAPID_SUBJECT=${subject}`,
             '',
-          ].join('\\n');
+          ].join('\n');
 
           writeFileSync(file, env, { mode: 0o600 });
           NODE
