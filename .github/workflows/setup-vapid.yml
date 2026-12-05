@@ -73,11 +73,11 @@ jobs:
           set -euo pipefail
           keys="$(npx --yes web-push@3.6.7 generate-vapid-keys --json)"
 
-          node --input-type=module - "${RUNNER_TEMP}/vapid.env" "${VAPID_SUBJECT}" "${keys}" <<'NODE'
+          VAPID_KEYS_JSON="${keys}" node --input-type=module - "${RUNNER_TEMP}/vapid.env" "${VAPID_SUBJECT}" <<'NODE'
           import { writeFileSync } from 'node:fs';
 
-          const [file, subject, raw] = process.argv.slice(2);
-          const keys = JSON.parse(raw);
+          const [file, subject] = process.argv.slice(2);
+          const keys = JSON.parse(process.env.VAPID_KEYS_JSON ?? '');
 
           if (!keys.publicKey || !keys.privateKey) {
             throw new Error('VAPID key generation returned an incomplete key pair.');
