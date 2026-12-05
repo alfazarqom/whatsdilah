@@ -9,7 +9,7 @@ on:
         type: string
         default: mvwflakurihhakdrlteg
       vapid_subject:
-        description: VAPID subject (mailto: address or HTTPS URL)
+        description: "VAPID subject (mailto: address or HTTPS URL)"
         required: true
         type: string
 
