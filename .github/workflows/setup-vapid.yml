@@ -76,7 +76,7 @@ jobs:
           PROJECT_REF: ${{ inputs.project_ref }}
         run: |
           set -euo pipefail
-          npx --yes supabase@latest secrets set --env-file "$RUNNER_TEMP/vapid.env" --project-ref "$PROJECT_REF"
+          npx --yes supabase@latest secrets set --env-file "$RUNNER_TEMP/vapid.env" --remote="$PROJECT_REF" --yes
           rm -f "$RUNNER_TEMP/vapid.env"
 
       - name: Verify VAPID secret names
@@ -85,7 +85,7 @@ jobs:
           PROJECT_REF: ${{ inputs.project_ref }}
         run: |
           set -euo pipefail
-          npx --yes supabase@latest secrets list --project-ref "$PROJECT_REF" > "$RUNNER_TEMP/supabase-secrets-verify.txt" 2>&1
+          npx --yes supabase@latest secrets list --remote="$PROJECT_REF" > "$RUNNER_TEMP/supabase-secrets-verify.txt" 2>&1
           for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT; do
             if ! grep -q "$name" "$RUNNER_TEMP/supabase-secrets-verify.txt"; then
               echo "::error::Verification failed: $name was not found."
