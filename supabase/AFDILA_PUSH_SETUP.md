@@ -4,10 +4,11 @@ The push sender is invoked asynchronously by the inbound-message trigger and ret
 
 ## Required Vault entries
 
-Create these two secrets in Supabase SQL Editor. Generate a unique random value locally for the sender secret; do not commit it or paste it into source code.
+Create the project URL and sender credential in Supabase Vault. The project URL is public configuration; the sender credential must be a random secret shared only between the database and Edge Function.
 
-1. Set the Edge Function secret `AFDILA_PUSH_INTERNAL_SECRET` to the generated value (Supabase Dashboard → Edge Functions → Secrets, or Supabase CLI).
-2. Store the same value in Vault and the project URL:
+1. Generate a unique random value locally (for example, `openssl rand -hex 32`).
+2. Set the Edge Function secret `AFDILA_PUSH_INTERNAL_SECRET` to that value (Supabase Dashboard → Edge Functions → Secrets, or Supabase CLI).
+3. Store the same value in Vault along with the project URL:
 
 ```sql
 select vault.create_secret(
