@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { SoundPreset } from '@/src/lib/audio';
 import type { UIMessage } from '@/src/types/message.types';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -10,11 +11,39 @@ export type RealtimeConnectionState =
   | 'disconnected'
   | 'error';
 
+function generateDeviceId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `dev-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function generateDeviceToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
 interface AppState {
   theme: ThemePreference;
   setTheme: (theme: ThemePreference) => void;
   notificationsEnabled: boolean;
   setNotificationsEnabled: (enabled: boolean) => void;
+  deviceId: string;
+  deviceToken: string;
+  pushEnabled: boolean;
+  setPushEnabled: (enabled: boolean) => void;
+  soundEnabled: boolean;
+  setSoundEnabled: (enabled: boolean) => void;
+  soundPreset: SoundPreset;
+  setSoundPreset: (preset: SoundPreset) => void;
+  messagePreviewEnabled: boolean;
+  setMessagePreviewEnabled: (enabled: boolean) => void;
   activeConversationId: string | null;
   setActiveConversationId: (id: string | null) => void;
   localReadAtByConversation: Record<string, string>;
@@ -66,6 +95,16 @@ export const useAppStore = create<AppState>()(
       },
       notificationsEnabled: false,
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
+      deviceId: generateDeviceId(),
+      deviceToken: generateDeviceToken(),
+      pushEnabled: false,
+      setPushEnabled: (pushEnabled) => set({ pushEnabled }),
+      soundEnabled: true,
+      setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      soundPreset: 'chime',
+      setSoundPreset: (soundPreset) => set({ soundPreset }),
+      messagePreviewEnabled: true,
+      setMessagePreviewEnabled: (messagePreviewEnabled) => set({ messagePreviewEnabled }),
       activeConversationId: null,
       setActiveConversationId: (activeConversationId) => set({ activeConversationId }),
       localReadAtByConversation: {},
@@ -117,6 +156,12 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         theme: state.theme,
         notificationsEnabled: state.notificationsEnabled,
+        deviceId: state.deviceId,
+        deviceToken: state.deviceToken,
+        pushEnabled: state.pushEnabled,
+        soundEnabled: state.soundEnabled,
+        soundPreset: state.soundPreset,
+        messagePreviewEnabled: state.messagePreviewEnabled,
         localReadAtByConversation: state.localReadAtByConversation,
       }),
     }

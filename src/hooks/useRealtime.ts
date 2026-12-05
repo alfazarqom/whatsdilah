@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
+import { playNotificationSound } from '@/src/lib/audio';
 import { supabase } from '@/src/lib/supabase';
 import { resolveMonotonicOutboundStatus } from '@/src/lib/utils';
 import { useAppStore } from '@/src/stores/appStore';
@@ -14,6 +15,7 @@ export function useRealtime() {
   const removeOptimisticMessage = useAppStore((s) => s.removeOptimisticMessage);
   const markConversationReadLocally = useAppStore((s) => s.markConversationReadLocally);
   const hasConnectedOnce = useRef(false);
+  const notifiedKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
@@ -130,32 +132,84 @@ export function useRealtime() {
             );
           }
 
-          // Trigger Web Notification on new inbound message when app is backgrounded or viewing another chat
-          if (
-            payload.eventType === 'INSERT' &&
-            incoming.direction === 'inbound' &&
-            state.notificationsEnabled &&
-            typeof Notification !== 'undefined' &&
-            Notification.permission === 'granted' &&
-            (document.hidden || state.activeConversationId !== incoming.conversation_id)
-          ) {
-            const conv = queryClient.getQueryData<AfdilaConversationRow | null>([
-              'conversation',
-              incoming.conversation_id,
-            ]);
-            const sender = conv?.display_name || conv?.wa_id || 'Pesan WhatsApp Baru';
-            const preview =
-              incoming.body ||
-              incoming.caption ||
-              `Mengirim ${incoming.message_type}`;
-            try {
-              new Notification(sender, {
-                body: preview,
-                icon: '/pwa-192x192.png',
-                tag: incoming.conversation_id,
-              });
-            } catch {
-              // ignore notification error on unsupported mobile browsers
+          // Deduplicate audio + notification alerts per incoming message (wamid || id)
+          if (payload.eventType === 'INSERT' && incoming.direction === 'inbound') {
+            const dedupeKey = incoming.wamid || incoming.id;
+            const alreadyNotified = notifiedKeysRef.current.has(dedupeKey);
+
+            if (!alreadyNotified) {
+              if (notifiedKeysRef.current.size >= 200) {
+                const oldest = notifiedKeysRef.current.values().next().value;
+                if (oldest) notifiedKeysRef.current.delete(oldest);
+              }
+              notifiedKeysRef.current.add(dedupeKey);
+
+              // Play audio notification when app is active/visible
+              if (
+                state.soundEnabled &&
+                typeof document !== 'undefined' &&
+                document.visibilityState === 'visible'
+              ) {
+                void playNotificationSound(state.soundPreset);
+              }
+
+              // Trigger Web Notification when app is hidden or viewing another chat
+              if (
+                state.notificationsEnabled &&
+                typeof Notification !== 'undefined' &&
+                Notification.permission === 'granted' &&
+                (document.hidden || state.activeConversationId !== incoming.conversation_id)
+              ) {
+                let conv = queryClient.getQueryData<AfdilaConversationRow | null>([
+                  'conversation',
+                  incoming.conversation_id,
+                ]);
+                if (!conv) {
+                  const lists = queryClient.getQueriesData<ConversationsCache>({
+                    queryKey: ['conversations'],
+                  });
+                  for (const [, cache] of lists) {
+                    const match = cache?.pages
+                      .flatMap((p) => p.items)
+                      .find((item) => item.id === incoming.conversation_id);
+                    if (match) {
+                      conv = match;
+                      break;
+                    }
+                  }
+                }
+
+                const sender = conv?.display_name || conv?.wa_id || 'Pesan WhatsApp Baru';
+                const preview = state.messagePreviewEnabled
+                  ? incoming.body || incoming.caption || `Mengirim ${incoming.message_type}`
+                  : 'Pesan baru diterima';
+
+                try {
+                  const notification = new Notification(sender, {
+                    body: preview,
+                    icon: '/pwa-192x192.png',
+                    tag: `afdila-${incoming.wamid || incoming.conversation_id}`,
+                  });
+                  notification.onclick = () => {
+                    try {
+                      window.focus();
+                    } catch {
+                      // ignore focus error
+                    }
+                    window.dispatchEvent(
+                      new CustomEvent('afdila:navigate', {
+                        detail: {
+                          path: `/chats/${incoming.conversation_id}`,
+                          conversationId: incoming.conversation_id,
+                        },
+                      })
+                    );
+                    notification.close();
+                  };
+                } catch {
+                  // ignore notification error on unsupported mobile browsers
+                }
+              }
             }
           }
 

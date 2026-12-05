@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React, { useEffect } from 'react';
 import { useRealtime } from '@/src/hooks/useRealtime';
+import { registerAudioAutoplayUnlock } from '@/src/lib/audio';
 import { applyThemeToDom, useAppStore } from '@/src/stores/appStore';
 
 const queryClient = new QueryClient({
@@ -15,6 +16,10 @@ const queryClient = new QueryClient({
 function RuntimeSync() {
   useRealtime();
   const theme = useAppStore((s) => s.theme);
+
+  useEffect(() => {
+    return registerAudioAutoplayUnlock();
+  }, []);
 
   useEffect(() => {
     applyThemeToDom(theme);

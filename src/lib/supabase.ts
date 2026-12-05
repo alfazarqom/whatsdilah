@@ -8,6 +8,7 @@ export const SUPABASE_PUBLISHABLE_KEY =
 export const EDGE_FUNCTIONS = {
   SEND_MESSAGE: `${SUPABASE_URL}/functions/v1/afdila-send-message`,
   INTERAKTIF: `${SUPABASE_URL}/functions/v1/afdila-interaktif`,
+  PUSH_SUBSCRIBE: `${SUPABASE_URL}/functions/v1/afdila-push-subscribe`,
 } as const;
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

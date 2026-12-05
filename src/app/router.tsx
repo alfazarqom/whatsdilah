@@ -1,43 +1,75 @@
-import { Loader2 } from 'lucide-react';
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { ChatDetailPage } from '@/src/pages/ChatDetailPage';
 import { ChatsPage } from '@/src/pages/ChatsPage';
+import { ContactsPage } from '@/src/pages/ContactsPage';
+import { MediaPage } from '@/src/pages/MediaPage';
+import { SettingsPage } from '@/src/pages/SettingsPage';
 
-const ChatDetailPage = lazy(() =>
-  import('@/src/pages/ChatDetailPage').then((m) => ({ default: m.ChatDetailPage }))
-);
-const ContactsPage = lazy(() =>
-  import('@/src/pages/ContactsPage').then((m) => ({ default: m.ContactsPage }))
-);
-const MediaPage = lazy(() =>
-  import('@/src/pages/MediaPage').then((m) => ({ default: m.MediaPage }))
-);
-const SettingsPage = lazy(() =>
-  import('@/src/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
-);
+function resolveSafeChatPath(rawUrl: unknown, rawConversationId: unknown): string {
+  if (typeof rawConversationId === 'string') {
+    const cleanId = rawConversationId.trim();
+    if (/^[a-zA-Z0-9_-]{4,128}$/.test(cleanId)) {
+      return `/chats/${cleanId}`;
+    }
+  }
+  if (typeof rawUrl === 'string') {
+    const cleanUrl = rawUrl.trim();
+    if (cleanUrl === '/chats') return '/chats';
+    const match = /^\/chats\/([a-zA-Z0-9_-]{4,128})$/.exec(cleanUrl);
+    if (match) {
+      return `/chats/${match[1]}`;
+    }
+  }
+  return '/chats';
+}
 
-function RouteFallback() {
-  return (
-    <div className="h-full w-full flex items-center justify-center bg-[var(--wa-background)]">
-      <Loader2 className="h-6 w-6 animate-spin text-[var(--wa-green)]" />
-    </div>
-  );
+function NotificationNavigationListener() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown; url?: unknown; conversationId?: unknown } | null;
+      if (!data || data.type !== 'AFDILA_NAVIGATE') return;
+      navigate(resolveSafeChatPath(data.url, data.conversationId));
+    };
+
+    const handleCustomNavigate = (event: Event) => {
+      const customEvent = event as CustomEvent<{ path?: unknown; conversationId?: unknown }>;
+      const detail = customEvent.detail;
+      if (!detail) return;
+      navigate(resolveSafeChatPath(detail.path, detail.conversationId));
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    }
+    window.addEventListener('afdila:navigate', handleCustomNavigate);
+
+    return () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      }
+      window.removeEventListener('afdila:navigate', handleCustomNavigate);
+    };
+  }, [navigate]);
+
+  return null;
 }
 
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<Navigate to="/chats" replace />} />
-          <Route path="/chats" element={<ChatsPage />} />
-          <Route path="/chats/:conversationId" element={<ChatDetailPage />} />
-          <Route path="/contacts" element={<ContactsPage />} />
-          <Route path="/media" element={<MediaPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/chats" replace />} />
-        </Routes>
-      </Suspense>
+      <NotificationNavigationListener />
+      <Routes>
+        <Route path="/" element={<Navigate to="/chats" replace />} />
+        <Route path="/chats" element={<ChatsPage />} />
+        <Route path="/chats/:conversationId" element={<ChatDetailPage />} />
+        <Route path="/contacts" element={<ContactsPage />} />
+        <Route path="/media" element={<MediaPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/chats" replace />} />
+      </Routes>
     </BrowserRouter>
   );
 }
