@@ -184,30 +184,58 @@ export function useRealtime() {
                   ? incoming.body || incoming.caption || `Mengirim ${incoming.message_type}`
                   : 'Pesan baru diterima';
 
-                try {
-                  const notification = new Notification(sender, {
-                    body: preview,
-                    icon: '/pwa-192x192.png',
-                    tag: `afdila-${incoming.wamid || incoming.conversation_id}`,
-                  });
-                  notification.onclick = () => {
-                    try {
-                      window.focus();
-                    } catch {
-                      // ignore focus error
-                    }
-                    window.dispatchEvent(
-                      new CustomEvent('afdila:navigate', {
-                        detail: {
-                          path: `/chats/${incoming.conversation_id}`,
-                          conversationId: incoming.conversation_id,
-                        },
-                      })
-                    );
-                    notification.close();
-                  };
-                } catch {
-                  // ignore notification error on unsupported mobile browsers
+                const notifOptions: NotificationOptions & { renotify?: boolean } = {
+                  body: preview,
+                  icon: '/pwa-192x192.png',
+                  badge: '/pwa-192x192.png',
+                  tag: `afdila-${incoming.wamid || incoming.conversation_id}`,
+                  renotify: true,
+                  data: {
+                    conversationId: incoming.conversation_id,
+                    wamid: incoming.wamid || null,
+                    url: `/chats/${incoming.conversation_id}`,
+                  },
+                };
+
+                const showWindowNotificationFallback = () => {
+                  try {
+                    const notification = new Notification(sender, notifOptions);
+                    notification.onclick = () => {
+                      try {
+                        window.focus();
+                      } catch {
+                        // ignore focus error
+                      }
+                      window.dispatchEvent(
+                        new CustomEvent('afdila:navigate', {
+                          detail: {
+                            path: `/chats/${incoming.conversation_id}`,
+                            conversationId: incoming.conversation_id,
+                          },
+                        })
+                      );
+                      notification.close();
+                    };
+                  } catch {
+                    // ignore notification error on unsupported mobile browsers
+                  }
+                };
+
+                if ('serviceWorker' in navigator) {
+                  void navigator.serviceWorker
+                    .getRegistration()
+                    .then((reg) => {
+                      if (reg && reg.active) {
+                        return reg.showNotification(sender, notifOptions);
+                      }
+                      showWindowNotificationFallback();
+                      return undefined;
+                    })
+                    .catch(() => {
+                      showWindowNotificationFallback();
+                    });
+                } else {
+                  showWindowNotificationFallback();
                 }
               }
             }

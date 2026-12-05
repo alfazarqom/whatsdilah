@@ -1,0 +1,16 @@
+project_id = "mvwflakurihhakdrlteg"
+
+[functions.afdila-whatsapp-webhook]
+verify_jwt = false
+
+[functions.afdila-send-message]
+verify_jwt = false
+
+[functions.afdila-interaktif]
+verify_jwt = false
+
+[functions.afdila-push-subscribe]
+verify_jwt = false
+
+[functions.afdila-push-sender]
+verify_jwt = false
