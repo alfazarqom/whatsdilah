@@ -30,13 +30,36 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function isValidHttpsUrl(value: string): boolean {
+const ALLOWED_PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'web.push.apple.com',
+  'push.services.mozilla.com',
+  'notify.windows.com',
+];
+
+function isAllowedPushEndpoint(value: string): boolean {
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:';
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.username ||
+      parsed.password ||
+      (parsed.port && parsed.port !== '443')
+    ) return false;
+
+    const hostname = parsed.hostname.toLowerCase();
+    return ALLOWED_PUSH_HOSTS.some((host) =>
+      hostname === host || hostname.endsWith(`.${host}`)
+    );
   } catch {
     return false;
   }
+}
+
+function isBase64Url(value: string, minLength: number, maxLength: number): boolean {
+  return value.length >= minLength &&
+    value.length <= maxLength &&
+    /^[A-Za-z0-9_-]+$/.test(value);
 }
 
 Deno.serve(async (req) => {
@@ -105,7 +128,11 @@ Deno.serve(async (req) => {
     const p256dh = typeof keys?.p256dh === 'string' ? keys.p256dh.trim() : '';
     const auth = typeof keys?.auth === 'string' ? keys.auth.trim() : '';
 
-    if (!isValidHttpsUrl(endpoint) || !p256dh || !auth) {
+    if (
+      !isAllowedPushEndpoint(endpoint) ||
+      !isBase64Url(p256dh, 80, 100) ||
+      !isBase64Url(auth, 16, 32)
+    ) {
       return jsonResponse({ error: 'Invalid PushSubscription keys or endpoint' }, 400);
     }
 
