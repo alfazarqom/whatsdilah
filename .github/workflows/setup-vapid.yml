@@ -48,7 +48,6 @@ jobs:
           fi
 
       - name: Generate VAPID key pair
-      - name: Generate VAPID key pair
         id: generate
         env:
           VAPID_SUBJECT: ${{ inputs.vapid_subject }}
