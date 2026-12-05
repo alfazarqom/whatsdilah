@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="afdila-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#075e54" />
+      <stop offset="100%" stop-color="#128c7e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#afdila-bg)" />
+  <path
+    d="M256 108C171.5 108 103 172.8 103 252.8C103 284.7 113.9 314.1 132.4 338.1L112 404L180.5 384.6C203.1 395.9 228.8 402.3 256 402.3C340.5 402.3 409 337.5 409 257.5C409 177.5 340.5 108 256 108Z"
+    fill="#ffffff"
+  />
+  <path
+    d="M196 296L244 192H268L316 296H288L277.6 271.5H234.4L224 296H196ZM243.4 249.5H268.6L256 219.2L243.4 249.5Z"
+    fill="#075e54"
+  />
+  <circle cx="352" cy="156" r="24" fill="#25d366" />
+</svg>

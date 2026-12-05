@@ -1,0 +1,6 @@
+{
+  "name": "Afdila Inbox",
+  "description": "Mobile-first WhatsApp Cloud API inbox and interactive messaging workspace powered by Supabase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
